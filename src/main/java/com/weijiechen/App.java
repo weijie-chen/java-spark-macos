@@ -3,9 +3,7 @@ package com.weijiechen;
 import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Row;
-import org.apache.spark.sql.Encoders;
-import java.util.Arrays;
-import java.util.List;
+import static org.apache.spark.sql.functions.*;
 
 /**
  * Hello world!
@@ -22,16 +20,22 @@ public class App {
             // Print Spark version
             System.out.println("Spark Version: " + spark.version());
 
-            // Create a simple dataset
-            List<String> data = Arrays.asList("Hello", "World", "Spark", "Java");
-            Dataset<Row> df = spark.createDataset(data, Encoders.STRING()).toDF("word");
+            // Create a random DataFrame with 1000 rows
+            Dataset<Row> df = spark.range(1000)
+                .withColumn("uniform_dist", rand(42))      // Random double [0, 1)
+                .withColumn("normal_dist", randn(42))      // Standard normal distribution
+                .withColumn("category", floor(rand().multiply(10))); // Random int 0-9
 
-            // Perform a basic operation: count words
-            long count = df.count();
-            System.out.println("Number of words: " + count);
+            System.out.println("Random DataFrame Schema:");
+            df.printSchema();
 
-            // Show the dataset
-            df.show();
+            // Perform a basic operation: calculate statistics
+            System.out.println("Summary Statistics:");
+            df.describe().show();
+
+            // Show sample data
+            System.out.println("Sample Data:");
+            df.show(5);
         } finally {
             // Stop SparkSession
             spark.stop();
